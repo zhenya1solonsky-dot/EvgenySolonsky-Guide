@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1C1410">
+<title>Купеческое Замоскворечье — AR Путеводитель</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Raleway:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #C8963E; --gold-light: #E8B86D; --gold-dark: #8B6520;
+  --ink: #1C1410; --parch: #F5EDD8; --parch-dark: #E8D8B0;
+  --brick: #8B3A2A; --brick-light: #C4634F;
+  --sage: #4A6741; --slate: #3D4A5C; --cream: #FAF6EC; --muted: #7A6A54;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { font-family: 'Raleway', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--cream); color: var(--ink); -webkit-text-size-adjust: 100%; }
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* STICKY TOP */
+.sticky-top { position: sticky; top: 0; z-index: 100; }
+
+/* HEADER */
+.header { background: var(--ink); color: var(--parch); padding: calc(var(--safe-top) + 12px) 20px 12px; position: relative; overflow: hidden; }
+.header::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(200,150,62,0.05) 5px,rgba(200,150,62,0.05) 6px); pointer-events:none; }
+.header-badge { display:inline-block; background:var(--gold); color:var(--ink); font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:4px 10px; border-radius:2px; margin-bottom:7px; }
+.header h1 { font-family:'Playfair Display',Georgia,serif; font-size:clamp(19px,5vw,26px); font-weight:700; line-height:1.2; color:var(--parch); margin-bottom:3px; }
+.header h1 span { color:var(--gold-light); }
+.header-sub { font-size:12px; color:#A89880; }
+.header-meta { display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:9px; padding-top:9px; border-top:1px solid rgba(200,150,62,0.25); }
+.meta-item { display:flex; align-items:center; gap:5px; font-size:11px; color:#A89880; }
+.meta-dot { width:6px; height:6px; border-radius:50%; background:var(--gold); flex-shrink:0; }
+
+/* TABS */
+.nav-tabs { display:flex; background:var(--ink); border-top:1px solid rgba(200,150,62,0.2); }
+.nav-tab { flex:1; padding:11px 2px; font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#7A6A54; cursor:pointer; text-align:center; border-bottom:3px solid transparent; transition:all 0.2s; user-select:none; -webkit-user-select:none; font-family:'Raleway',sans-serif; }
+.nav-tab.active { color:var(--gold-light); border-bottom-color:var(--gold); }
+
+/* PANELS */
+.panel { display:none; }
+.panel.active { display:block; }
+
+/* ROUTE */
+.route-intro { padding:14px 20px; background:var(--parch); border-bottom:1px solid var(--parch-dark); }
+.route-intro p { font-size:13px; line-height:1.7; color:var(--muted); }
+.progress-wrap { display:flex; align-items:center; gap:10px; margin-top:10px; }
+.progress-bar { flex:1; height:4px; background:var(--parch-dark); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:var(--gold); border-radius:2px; transition:width 0.5s ease; }
+.progress-text { font-size:11px; color:var(--muted); font-weight:600; white-space:nowrap; }
+.stops-list { padding:0 20px 24px; }
+.stop-item { display:flex; gap:14px; padding:15px 0; border-bottom:1px solid rgba(200,150,62,0.15); }
+.stop-item:last-child { border-bottom:none; }
+.stop-timeline { display:flex; flex-direction:column; align-items:center; flex-shrink:0; padding-top:2px; }
+.stop-num { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; }
+.stop-num.done { background:var(--gold); color:var(--ink); }
+.stop-num.active { background:var(--brick); color:#fff; box-shadow:0 0 0 3px rgba(139,58,42,0.2); }
+.stop-num.pending { background:var(--parch-dark); color:var(--muted); }
+.stop-line { width:2px; flex:1; min-height:18px; background:var(--parch-dark); margin:5px 0; }
+.stop-card { flex:1; min-width:0; }
+.stop-title { font-family:'Playfair Display',Georgia,serif; font-size:16px; font-weight:600; color:var(--ink); margin-bottom:4px; line-height:1.3; }
+.stop-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
+.stop-tag { font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:2px 8px; border-radius:2px; }
+.tag-church { background:rgba(74,103,65,0.15); color:var(--sage); }
+.tag-manor { background:rgba(61,74,92,0.15); color:var(--slate); }
+.tag-gallery { background:rgba(139,58,42,0.12); color:var(--brick); }
+.tag-street { background:rgba(200,150,62,0.18); color:var(--gold-dark); }
+.stop-walk { font-size:11px; color:var(--muted); }
+.stop-desc { font-size:12px; line-height:1.65; color:#6B5B47; }
+.ar-btn { display:inline-flex; align-items:center; gap:6px; margin-top:10px; padding:9px 16px; background:var(--ink); color:var(--gold-light); font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; border:none; border-radius:3px; cursor:pointer; font-family:'Raleway',sans-serif; min-height:44px; -webkit-appearance:none; }
+.ar-btn:active { opacity:0.8; }
+.ar-icon { width:14px; height:14px; border:2px solid var(--gold); border-radius:2px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.ar-icon::after { content:''; width:6px; height:6px; border-radius:50%; background:var(--gold); animation:pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.3);opacity:0.6} }
+
+/* TIMELINE TAB */
+.timeline-section { padding:20px 20px 8px; }
+.timeline-title { font-family:'Playfair Display',Georgia,serif; font-size:18px; font-weight:600; color:var(--ink); margin-bottom:4px; }
+.timeline-sub { font-size:12px; color:var(--muted); margin-bottom:20px; line-height:1.6; }
+.timeline-track { position:relative; padding:0 0 24px; }
+.timeline-line { position:absolute; left:50%; top:0; bottom:0; width:2px; background:var(--parch-dark); transform:translateX(-50%); }
+.tl-item { display:flex; align-items:flex-start; margin-bottom:24px; position:relative; }
+.tl-item:nth-child(odd) { flex-direction:row; }
+.tl-item:nth-child(even) { flex-direction:row-reverse; }
+.tl-card { width:calc(50% - 28px); }
+.tl-item:nth-child(odd) .tl-card { margin-right:auto; padding-right:8px; text-align:right; }
+.tl-item:nth-child(even) .tl-card { margin-left:auto; padding-left:8px; text-align:left; }
+.tl-dot { width:16px; height:16px; border-radius:50%; background:var(--gold); border:3px solid var(--cream); position:absolute; left:50%; transform:translateX(-50%); top:4px; flex-shrink:0; z-index:1; }
+.tl-year { font-size:11px; font-weight:700; color:var(--gold-dark); letter-spacing:0.5px; margin-bottom:3px; }
+.tl-name { font-family:'Playfair Display',Georgia,serif; font-size:13px; font-weight:600; color:var(--ink); margin-bottom:2px; line-height:1.3; }
+.tl-desc { font-size:11px; color:var(--muted); line-height:1.5; }
+.tl-btn { display:inline-block; margin-top:5px; padding:4px 10px; background:var(--ink); color:var(--gold-light); font-size:10px; font-weight:600; border:none; border-radius:2px; cursor:pointer; font-family:'Raleway',sans-serif; letter-spacing:0.8px; min-height:32px; -webkit-appearance:none; }
+
+/* STATS TAB */
+.stats-section { padding:20px 20px 8px; }
+.stats-title { font-family:'Playfair Display',Georgia,serif; font-size:18px; font-weight:600; color:var(--ink); margin-bottom:4px; }
+.stats-sub { font-size:12px; color:var(--muted); margin-bottom:18px; line-height:1.6; }
+.stat-card { background:var(--parch); border:1px solid var(--parch-dark); border-radius:10px; padding:16px; margin-bottom:14px; }
+.stat-card-title { font-family:'Playfair Display',Georgia,serif; font-size:14px; font-weight:600; color:var(--ink); margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--parch-dark); }
+.stat-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid rgba(200,150,62,0.1); }
+.stat-row:last-child { border-bottom:none; }
+.stat-label { font-size:12px; color:var(--muted); flex:1; }
+.stat-bar-wrap { flex:1; height:6px; background:var(--parch-dark); border-radius:3px; overflow:hidden; margin:0 10px; }
+.stat-bar { height:100%; border-radius:3px; background:var(--gold); }
+.stat-val { font-size:13px; font-weight:700; color:var(--ink); min-width:48px; text-align:right; }
+.big-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.big-stat { background:var(--ink); border-radius:10px; padding:14px 12px; text-align:center; }
+.big-stat-num { font-family:'Playfair Display',Georgia,serif; font-size:26px; font-weight:700; color:var(--gold-light); line-height:1; margin-bottom:4px; }
+.big-stat-label { font-size:10px; color:#A89880; line-height:1.4; }
+.merchant-quote-block { background:var(--ink); border-radius:10px; padding:16px; margin-bottom:14px; }
+.merchant-quote-block p { font-family:'Playfair Display',Georgia,serif; font-size:14px; font-style:italic; color:var(--parch); line-height:1.65; margin-bottom:6px; }
+.merchant-quote-block span { font-size:11px; color:var(--gold-light); }
+
+/* QUIZ TAB */
+.quiz-section { padding:20px 20px 8px; }
+.quiz-title { font-family:'Playfair Display',Georgia,serif; font-size:18px; font-weight:600; color:var(--ink); margin-bottom:4px; }
+.quiz-sub { font-size:12px; color:var(--muted); margin-bottom:18px; line-height:1.6; }
+.quiz-progress { display:flex; gap:6px; margin-bottom:20px; }
+.quiz-pip { flex:1; height:4px; border-radius:2px; background:var(--parch-dark); transition:background 0.3s; }
+.quiz-pip.done { background:var(--gold); }
+.quiz-pip.current { background:var(--brick); }
+.quiz-card { background:var(--parch); border:1px solid var(--parch-dark); border-radius:12px; padding:18px; margin-bottom:14px; }
+.quiz-q-num { font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--gold-dark); margin-bottom:8px; }
+.quiz-q-text { font-family:'Playfair Display',Georgia,serif; font-size:16px; font-weight:600; color:var(--ink); line-height:1.4; margin-bottom:16px; }
+.quiz-options { display:flex; flex-direction:column; gap:8px; }
+.quiz-opt { padding:12px 14px; background:#fff; border:1.5px solid var(--parch-dark); border-radius:8px; font-size:13px; color:var(--ink); cursor:pointer; text-align:left; font-family:'Raleway',sans-serif; min-height:44px; transition:all 0.2s; -webkit-appearance:none; width:100%; }
+.quiz-opt:active { transform:scale(0.99); }
+.quiz-opt.correct { background:rgba(74,103,65,0.12); border-color:var(--sage); color:var(--sage); }
+.quiz-opt.wrong { background:rgba(139,58,42,0.1); border-color:var(--brick); color:var(--brick); }
+.quiz-opt.disabled { cursor:default; }
+.quiz-feedback { margin-top:12px; padding:10px 14px; border-radius:8px; font-size:13px; line-height:1.6; display:none; }
+.quiz-feedback.show { display:block; }
+.quiz-feedback.correct { background:rgba(74,103,65,0.1); color:var(--sage); border-left:3px solid var(--sage); }
+.quiz-feedback.wrong { background:rgba(139,58,42,0.08); color:var(--brick); border-left:3px solid var(--brick); }
+.quiz-next-btn { width:100%; margin-top:12px; padding:13px; background:var(--ink); color:var(--gold-light); font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; border:none; border-radius:8px; cursor:pointer; font-family:'Raleway',sans-serif; display:none; min-height:48px; -webkit-appearance:none; }
+.quiz-next-btn.show { display:block; }
+.quiz-result { background:var(--ink); border-radius:12px; padding:24px 20px; text-align:center; display:none; }
+.quiz-result.show { display:block; }
+.quiz-result-score { font-family:'Playfair Display',Georgia,serif; font-size:48px; font-weight:700; color:var(--gold-light); margin-bottom:4px; }
+.quiz-result-label { font-size:13px; color:#A89880; margin-bottom:16px; }
+.quiz-result-msg { font-family:'Playfair Display',Georgia,serif; font-size:15px; font-style:italic; color:var(--parch); line-height:1.6; margin-bottom:20px; }
+.quiz-restart-btn { padding:12px 28px; background:var(--gold); color:var(--ink); font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; border:none; border-radius:6px; cursor:pointer; font-family:'Raleway',sans-serif; min-height:44px; -webkit-appearance:none; }
+
+/* INFO TAB */
+.info-section { padding:18px 20px; border-bottom:1px solid rgba(200,150,62,0.15); }
+.info-title { font-family:'Playfair Display',Georgia,serif; font-size:17px; font-weight:600; color:var(--ink); margin-bottom:10px; }
+.info-text { font-size:13px; line-height:1.8; color:var(--muted); }
+.tip-card { display:flex; gap:10px; padding:12px 14px; background:var(--parch); border-radius:8px; margin-top:10px; border:1px solid var(--parch-dark); }
+.tip-icon { width:32px; height:32px; background:var(--ink); border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+.tip-label { font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--gold-dark); margin-bottom:3px; }
+.tip-text { font-size:12px; line-height:1.6; color:var(--muted); }
+.research-box { background:var(--ink); border-radius:10px; padding:16px 18px; }
+.research-title { font-family:'Playfair Display',Georgia,serif; font-size:15px; color:var(--parch); margin-bottom:10px; }
+.research-text { font-size:13px; color:#A89880; line-height:1.9; }
+
+/* QR SECTION */
+.qr-section { padding:18px 20px 24px; }
+.qr-box { background:var(--parch); border:1px solid var(--parch-dark); border-radius:12px; padding:20px; text-align:center; }
+.qr-title { font-family:'Playfair Display',Georgia,serif; font-size:16px; font-weight:600; color:var(--ink); margin-bottom:6px; }
+.qr-desc { font-size:12px; color:var(--muted); margin-bottom:16px; line-height:1.6; }
+.qr-placeholder { width:160px; height:160px; background:var(--ink); border-radius:8px; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+.qr-instruction { font-size:11px; color:var(--muted); line-height:1.6; }
+.qr-steps { text-align:left; margin-top:14px; display:flex; flex-direction:column; gap:8px; }
+.qr-step { display:flex; gap:10px; align-items:flex-start; }
+.qr-step-num { width:22px; height:22px; border-radius:50%; background:var(--ink); color:var(--gold-light); font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+.qr-step-text { font-size:12px; color:var(--muted); line-height:1.5; }
+
+/* AR OVERLAY */
+.ar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:1000; align-items:flex-end; }
+.ar-overlay.open { display:flex; }
+.ar-panel { background:var(--ink); width:100%; border-radius:18px 18px 0 0; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; animation:slideUp 0.32s ease; padding-bottom:var(--safe-bottom); }
+@keyframes slideUp { from{transform:translateY(50px);opacity:0} to{transform:translateY(0);opacity:1} }
+.ar-handle { width:36px; height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin:12px auto 0; flex-shrink:0; }
+.ar-viewport { position:relative; background:#0D0A06; height:200px; flex-shrink:0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.ar-scan-grid { position:absolute; inset:0; background-image:linear-gradient(rgba(200,150,62,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(200,150,62,0.06) 1px,transparent 1px); background-size:30px 30px; }
+.ar-building-render { position:relative; z-index:2; }
+.ar-scan-line { position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,rgba(200,150,62,0.7),transparent); animation:scanLine 2s ease-in-out infinite; z-index:3; }
+@keyframes scanLine { 0%{top:0;opacity:0.8} 50%{opacity:1} 100%{top:100%;opacity:0.3} }
+.ar-hotspot { position:absolute; width:24px; height:24px; border:2px solid var(--gold); border-radius:50%; cursor:pointer; z-index:4; display:flex; align-items:center; justify-content:center; animation:hotPulse 2s ease-in-out infinite; min-width:44px; min-height:44px; margin:-10px 0 0 -10px; background:transparent; }
+.ar-hotspot::before { content:''; width:10px; height:10px; background:var(--gold); border-radius:50%; }
+@keyframes hotPulse { 0%,100%{box-shadow:0 0 0 0 rgba(200,150,62,0.4)} 50%{box-shadow:0 0 0 6px rgba(200,150,62,0)} }
+.ar-label { position:absolute; background:rgba(200,150,62,0.93); color:var(--ink); font-size:10px; font-weight:700; padding:3px 8px; border-radius:3px; white-space:nowrap; pointer-events:none; z-index:5; }
+.ar-year-badge { position:absolute; top:10px; left:12px; background:rgba(200,150,62,0.15); border:1px solid rgba(200,150,62,0.4); color:var(--gold-light); font-size:13px; font-weight:600; padding:4px 11px; border-radius:3px; z-index:4; font-family:'Playfair Display',Georgia,serif; }
+.ar-mode-badge { position:absolute; top:10px; right:12px; background:rgba(139,58,42,0.88); color:#fff; font-size:9px; font-weight:700; letter-spacing:1.2px; padding:4px 8px; border-radius:3px; z-index:4; }
+.ar-close { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.1); border:none; color:#fff; font-size:18px; cursor:pointer; z-index:10; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0; }
+.ar-content { padding:16px 18px 16px; overflow-y:auto; flex:1; -webkit-overflow-scrolling:touch; }
+.ar-title { font-family:'Playfair Display',Georgia,serif; font-size:20px; font-weight:700; color:var(--parch); margin-bottom:3px; }
+.ar-subtitle { font-size:12px; color:var(--gold-light); font-weight:600; margin-bottom:12px; }
+.ar-timeline { display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
+.ar-era { flex-shrink:0; padding:7px 12px; border-radius:3px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid rgba(200,150,62,0.3); color:#A89880; min-height:36px; display:flex; align-items:center; font-family:'Raleway',sans-serif; }
+.ar-era.active { background:rgba(200,150,62,0.15); border-color:var(--gold); color:var(--gold-light); }
+.ar-story { font-size:13px; line-height:1.8; color:#B8A88C; margin-bottom:14px; white-space:pre-line; }
+.ar-fact-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.ar-fact-card { background:rgba(255,255,255,0.04); border:1px solid rgba(200,150,62,0.15); border-radius:6px; padding:10px 12px; }
+.ar-fact-label { font-size:9px; letter-spacing:1.3px; text-transform:uppercase; color:var(--gold); font-weight:700; margin-bottom:4px; }
+.ar-fact-value { font-size:12px; color:var(--parch); font-weight:500; line-height:1.4; }
+.ar-quote { background:rgba(200,150,62,0.08); border-left:3px solid var(--gold); padding:12px 14px; border-radius:0 6px 6px 0; margin-bottom:14px; }
+.ar-quote p { font-family:'Playfair Display',Georgia,serif; font-size:13px; font-style:italic; color:var(--parch); line-height:1.6; margin-bottom:5px; }
+.ar-quote span { font-size:11px; color:var(--gold-light); }
+.ar-nav-btns { display:flex; gap:8px; }
+.ar-nav-btn { flex:1; padding:12px 10px; background:rgba(255,255,255,0.06); color:var(--gold-light); font-size:11px; font-weight:700; letter-spacing:0.8px; border:1px solid rgba(200,150,62,0.25); border-radius:4px; cursor:pointer; text-align:center; min-height:44px; font-family:'Raleway',sans-serif; -webkit-appearance:none; }
+.ar-nav-btn.primary { background:var(--ink); border-color:var(--gold); }
+.ar-nav-btn.done-btn { background:var(--sage); border-color:var(--sage); color:#fff; }
+
+@media (prefers-color-scheme: dark) {
+  .route-intro { background:#201A12; border-color:#2E2418; }
+  .route-intro p,.info-text,.tip-text { color:#A89880; }
+  .stop-title,.info-title,.timeline-title,.stats-title,.quiz-title { color:#E8D8B0; }
+  .stop-desc { color:#9A8A74; }
+  .tip-card,.stat-card,.quiz-card { background:#201A12; border-color:#2E2418; }
+  .quiz-opt { background:#201A12; border-color:#3E2E18; color:#E8D8B0; }
+  .tl-dot { border-color:#1A1610; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="sticky-top">
+  <div class="header">
+    <div class="header-badge">AR Путеводитель · Студенческий маршрут</div>
+    <h1>История <span>купеческой</span> Москвы</h1>
+    <div class="header-sub">Замоскворечье — торговое сердце старой столицы</div>
+    <div class="header-meta">
+      <div class="meta-item"><div class="meta-dot"></div>7 точек</div>
+      <div class="meta-item"><div class="meta-dot"></div>~3 часа</div>
+      <div class="meta-item"><div class="meta-dot"></div>4.2 км</div>
+      <div class="meta-item"><div class="meta-dot"></div>XVII–XIX вв.</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('route',this)">Маршрут</div>
+    <div class="nav-tab" onclick="switchTab('timeline',this)">Хронология</div>
+    <div class="nav-tab" onclick="switchTab('stats',this)">Цифры</div>
+    <div class="nav-tab" onclick="switchTab('quiz',this)">Квиз</div>
+    <div class="nav-tab" onclick="switchTab('info',this)">Справка</div>
+  </div>
+</div>
+
+<!-- ROUTE -->
+<div id="panel-route" class="panel active">
+  <div class="route-intro">
+    <p>Замоскворечье — «купеческий рай» Москвы. Здесь за каждым фасадом скрываются истории состояний, благотворительности и великого русского искусства. Нажмите «Открыть AR» у любой точки.</p>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:14%"></div></div>
+      <div class="progress-text" id="progress-text">1 из 7</div>
+    </div>
+  </div>
+  <div class="stops-list" id="stops-list"></div>
+</div>
+
+<!-- TIMELINE -->
+<div id="panel-timeline" class="panel">
+  <div class="timeline-section">
+    <div class="timeline-title">Хронология района</div>
+    <div class="timeline-sub">Путь от ордынской дороги до купеческой республики — четыре века истории Замоскворечья.</div>
+    <div class="timeline-track">
+      <div class="timeline-line"></div>
+      <div id="timeline-items"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div id="panel-stats" class="panel">
+  <div class="stats-section">
+    <div class="stats-title">Купечество в цифрах</div>
+    <div class="stats-sub">Факты и данные, которые помогают понять масштаб купеческого Замоскворечья.</div>
+
+    <div class="big-stat-grid">
+      <div class="big-stat"><div class="big-stat-num">190K</div><div class="big-stat-label">произведений в коллекции Третьякова</div></div>
+      <div class="big-stat"><div class="big-stat-num">36</div><div class="big-stat-label">лет Третьяков собирал галерею</div></div>
+      <div class="big-stat"><div class="big-stat-num">25K</div><div class="big-stat-label">рабочих на заводах Демидовых</div></div>
+      <div class="big-stat"><div class="big-stat-num">1856</div><div class="big-stat-label">год первой покупки Третьякова</div></div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-title">Доля Замоскворечья в торговле Москвы (XIX в.)</div>
+      <div class="stat-row"><span class="stat-label">Текстиль и сукно</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:82%"></div></div><span class="stat-val">82%</span></div>
+      <div class="stat-row"><span class="stat-label">Бакалея и специи</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:67%"></div></div><span class="stat-val">67%</span></div>
+      <div class="stat-row"><span class="stat-label">Ювелирные изделия</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:54%"></div></div><span class="stat-val">54%</span></div>
+      <div class="stat-row"><span class="stat-label">Кожевенный товар</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:71%"></div></div><span class="stat-val">71%</span></div>
+      <div class="stat-row"><span class="stat-label">Восточные товары</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:90%"></div></div><span class="stat-val">90%</span></div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-title">Купеческое меценатство — вклад в культуру</div>
+      <div class="stat-row"><span class="stat-label">Третьяков → галерея</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:100%;background:var(--brick)"></div></div><span class="stat-val">~1.5 млн ₽</span></div>
+      <div class="stat-row"><span class="stat-label">Морозов → МХАТ</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:80%;background:var(--brick)"></div></div><span class="stat-val">~300 тыс ₽</span></div>
+      <div class="stat-row"><span class="stat-label">Бахрушин → театр. музей</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:55%;background:var(--brick)"></div></div><span class="stat-val">~200 тыс ₽</span></div>
+      <div class="stat-row"><span class="stat-label">Солдатёнков → б-ка</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:45%;background:var(--brick)"></div></div><span class="stat-val">~150 тыс ₽</span></div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-title">Архитектурные стили на маршруте</div>
+      <div class="stat-row"><span class="stat-label">Нарышкинское барокко</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:100%;background:var(--sage)"></div></div><span class="stat-val">2 объекта</span></div>
+      <div class="stat-row"><span class="stat-label">Елизаветинское барокко</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:50%;background:var(--sage)"></div></div><span class="stat-val">1 объект</span></div>
+      <div class="stat-row"><span class="stat-label">Классицизм / Ампир</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:50%;background:var(--sage)"></div></div><span class="stat-val">1 объект</span></div>
+      <div class="stat-row"><span class="stat-label">Русский модерн</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:50%;background:var(--sage)"></div></div><span class="stat-val">1 объект</span></div>
+      <div class="stat-row"><span class="stat-label">Петровское барокко</span><div class="stat-bar-wrap"><div class="stat-bar" style="width:50%;background:var(--sage)"></div></div><span class="stat-val">1 объект</span></div>
+    </div>
+
+    <div class="merchant-quote-block">
+      <p>«Нажитое не закапывают в землю — его отдают городу. Тогда имя живёт дольше капитала.»</p>
+      <span>— Принцип купеческого меценатства XIX века</span>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="panel-quiz" class="panel">
+  <div class="quiz-section">
+    <div class="quiz-title">Проверь себя</div>
+    <div class="quiz-sub">4 вопроса по истории купеческого Замоскворечья. Ответь на все — узнай результат.</div>
+    <div class="quiz-progress" id="quiz-progress"></div>
+    <div id="quiz-card-wrap"></div>
+    <div class="quiz-result" id="quiz-result">
+      <div class="quiz-result-score" id="quiz-score">0/4</div>
+      <div class="quiz-result-label">правильных ответов</div>
+      <div class="quiz-result-msg" id="quiz-msg"></div>
+      <button class="quiz-restart-btn" onclick="restartQuiz()">Пройти заново</button>
+    </div>
+  </div>
+</div>
+
+<!-- INFO -->
+<div id="panel-info" class="panel">
+  <div class="info-section">
+    <div class="info-title">О купеческом Замоскворечье</div>
+    <div class="info-text">Замоскворечье — исторический район Москвы к югу от Кремля. С XVII века здесь селились купцы, торговавшие с Ордой и Востоком. В XIX веке район стал «купеческой республикой»: здесь жили Третьяковы, Морозовы, Рябушинские — меценаты, создавшие лучшие музеи России.</div>
+  </div>
+  <div class="info-section">
+    <div class="info-title">Как пользоваться AR</div>
+    <div class="tip-card">
+      <div class="tip-icon">📱</div>
+      <div><div class="tip-label">Шаг 1 — Наведите камеру</div><div class="tip-text">Направьте камеру на фасад здания, нажмите «Открыть AR» у нужной точки маршрута.</div></div>
+    </div>
+    <div class="tip-card" style="margin-top:8px">
+      <div class="tip-icon">🏛️</div>
+      <div><div class="tip-label">Шаг 2 — Исследуйте</div><div class="tip-text">Касайтесь светящихся точек, чтобы узнать историю деталей и событий разных эпох.</div></div>
+    </div>
+    <div class="tip-card" style="margin-top:8px">
+      <div class="tip-icon">⏳</div>
+      <div><div class="tip-label">Шаг 3 — Переключайте эпохи</div><div class="tip-text">Используйте временную шкалу, чтобы увидеть здание в разные исторические периоды.</div></div>
+    </div>
+  </div>
+  <div class="info-section">
+    <div class="info-title">Студентам на заметку</div>
+    <div class="tip-card">
+      <div class="tip-icon">🎓</div>
+      <div><div class="tip-label">Льготный вход</div><div class="tip-text">В Третьяковскую галерею студенты российских вузов проходят бесплатно по студ. билету.</div></div>
+    </div>
+    <div class="tip-card" style="margin-top:8px">
+      <div class="tip-icon">📖</div>
+      <div><div class="tip-label">Литература</div><div class="tip-text">Гиляровский «Москва и москвичи», Островский «Гроза», Пряшников «Замоскворечье».</div></div>
+    </div>
+  </div>
+  <div class="info-section">
+    <div class="research-box">
+      <div class="research-title">Вопросы для исследования</div>
+      <div class="research-text">
+        1. Как купеческое меценатство повлияло на культуру Москвы?<br>
+        2. Почему именно Замоскворечье стало центром торговли?<br>
+        3. Что общего у архитектуры купеческих особняков?<br>
+        4. Как Третьяков превратил коллекцию в национальный музей?
+      </div>
+    </div>
+  </div>
+  <div class="qr-section">
+    <div class="qr-box">
+      <div class="qr-title">Поделиться гидом</div>
+      <div class="qr-desc">Загрузите файл на GitHub Gist или Google Drive — получите ссылку для всей группы.</div>
+      <div class="qr-placeholder">
+        <svg width="130" height="130" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+          <rect width="130" height="130" fill="#1C1410"/>
+          <rect x="8" y="8" width="48" height="48" rx="3" fill="none" stroke="#C8963E" stroke-width="3"/>
+          <rect x="16" y="16" width="32" height="32" rx="1" fill="#C8963E"/>
+          <rect x="74" y="8" width="48" height="48" rx="3" fill="none" stroke="#C8963E" stroke-width="3"/>
+          <rect x="82" y="16" width="32" height="32" rx="1" fill="#C8963E"/>
+          <rect x="8" y="74" width="48" height="48" rx="3" fill="none" stroke="#C8963E" stroke-width="3"/>
+          <rect x="16" y="82" width="32" height="32" rx="1" fill="#C8963E"/>
+          <rect x="74" y="74" width="8" height="8" fill="#C8963E"/>
+          <rect x="86" y="74" width="8" height="8" fill="#C8963E"/>
+          <rect x="98" y="74" width="8" height="8" fill="#C8963E"/>
+          <rect x="110" y="74" width="12" height="8" fill="#C8963E"/>
+          <rect x="74" y="86" width="12" height="8" fill="#C8963E"/>
+          <rect x="90" y="86" width="8" height="8" fill="#C8963E"/>
+          <rect x="102" y="86" width="20" height="8" fill="#C8963E"/>
+          <rect x="74" y="98" width="8" height="8" fill="#C8963E"/>
+          <rect x="86" y="98" width="16" height="8" fill="#C8963E"/>
+          <rect x="106" y="98" width="16" height="8" fill="#C8963E"/>
+          <rect x="74" y="110" width="20" height="12" fill="#C8963E"/>
+          <rect x="98" y="110" width="8" height="12" fill="#C8963E"/>
+          <rect x="110" y="110" width="12" height="12" fill="#C8963E"/>
+        </svg>
+      </div>
+      <div class="qr-instruction">Это шаблон QR-кода. Замените его реальным после публикации файла.</div>
+      <div class="qr-steps">
+        <div class="qr-step"><div class="qr-step-num">1</div><div class="qr-step-text">Загрузите файл на <strong>gist.github.com</strong> → нажмите «Raw» — получите прямую ссылку</div></div>
+        <div class="qr-step"><div class="qr-step-num">2</div><div class="qr-step-text">Зайдите на <strong>qr-code-generator.com</strong>, вставьте ссылку, скачайте QR</div></div>
+        <div class="qr-step"><div class="qr-step-num">3</div><div class="qr-step-text">Покажите QR на экране — студенты сканируют и сразу открывают гид на своих телефонах</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- AR OVERLAY -->
+<div class="ar-overlay" id="ar-overlay">
+  <div class="ar-panel">
+    <div class="ar-handle"></div>
+    <button class="ar-close" onclick="closeARBtn()" aria-label="Закрыть">✕</button>
+    <div class="ar-viewport">
+      <div class="ar-scan-grid"></div>
+      <div class="ar-scan-line"></div>
+      <div class="ar-year-badge" id="ar-year-badge">XIX век</div>
+      <div class="ar-mode-badge">◉ AR АКТИВЕН</div>
+      <div class="ar-building-render" id="ar-building-render"></div>
+    </div>
+    <div class="ar-content" id="ar-content"></div>
+  </div>
+</div>
+
+<script>
+const STOPS = [
+  { id:1, title:'Третьяковская галерея', subtitle:'Лаврушинский пер., 10', tag:'gallery', tagLabel:'Галерея', walk:'Старт маршрута', desc:'Дом купца Павла Третьякова — символ купеческого меценатства. С 1856 года он собирал русскую живопись, а в 1892 году передал коллекцию городу.', year:'1856–1892', eras:['1856 — основание','1892 — дар городу','XX–XXI вв.'], story:['Купец Павла Третьяков начал собирать картины в 28 лет, потратив на первые два полотна 280 рублей. За 36 лет он собрал более 1700 произведений.\n\nВ 1892 году Третьяков подарил всю коллекцию Москве — беспрецедентный жест. Фасад в «русском стиле» создал Виктор Васнецов в 1902 году.','После дара галерея стала первым публичным художественным музеем России.','Сегодня хранится более 190 000 произведений. Свыше 2 млн посетителей в год.'], facts:[{l:'Год основания',v:'1856'},{l:'Основатель',v:'Павел Третьяков'},{l:'Коллекция',v:'190 000+ работ'},{l:'Фасад',v:'В. Васнецов, 1902'}], quote:{t:'Моя идея — собрать национальную галерею из картин исключительно русских художников.',a:'— Павел Третьяков, 1861'}, hotspots:[{x:'25%',y:'30%',l:'Фасад Васнецова'},{x:'58%',y:'55%',l:'Главный вход'},{x:'74%',y:'25%',l:'Герб Третьякова'}], bld:'tretyakov' },
+  { id:2, title:'Усадьба Демидовых', subtitle:'Б. Толмачёвский пер., 3', tag:'manor', tagLabel:'Особняк', walk:'5 мин пешком', desc:'Особняк горнопромышленников Демидовых — образец московского классицизма. Ажурная ограда отлита на демидовских уральских заводах.', year:'1772 / 1814', eras:['1772 — постройка','1812 — пожар','XIX–XX вв.'], story:['Усадьбу купил в 1772 году Амос Прокофьевич Демидов. Демидовы — образец «нового купечества»: от кузнецов до владельцев крупнейших заводов.\n\nПосле пожара 1812 года фасад перестроен в стиле ампир: шестиколонный портик на аркаде.','В 1814 году кованые ворота с виноградными гроздьями стали символом дома.','Сегодня здесь Педагогическая библиотека им. К.Д. Ушинского.'], facts:[{l:'Год постройки',v:'1772, ок. 1814'},{l:'Владелец',v:'Демидовы'},{l:'Стиль',v:'Классицизм / Ампир'},{l:'Сейчас',v:'Библиотека Ушинского'}], quote:{t:'Демидовы показали: торговый человек может стать равным вельможе — не родством, но делом.',a:'— Историк купечества, XIX в.'}, hotspots:[{x:'30%',y:'40%',l:'Портик'},{x:'65%',y:'65%',l:'Кованые ворота'},{x:'50%',y:'20%',l:'Фронтон'}], bld:'manor' },
+  { id:3, title:'Церковь Климента Папы Римского', subtitle:'ул. Пятницкая, 26', tag:'church', tagLabel:'Храм', walk:'7 мин пешком', desc:'Барочный храм на деньги купца Козьмы Матвеева. Один из крупнейших барочных соборов Москвы — торжество купеческого вкуса.', year:'1762–1774', eras:['1762–1774 — строительство','XIX в. — расширение','1990-е — реставрация'], story:['Церковь построена в 1762–1774 годах. Купец Козьма Матвеев желал создать собор, превосходящий виденное в Западной Европе.\n\nПятиглавый храм — редкий пример крупного нарышкинского барокко в Москве.','В XIX веке купцы финансировали расширение. Иконостас — лучшие московские мастера.','Возвращена верующим и отреставрирована в 1990-х–2010-х.'], facts:[{l:'Годы постройки',v:'1762–1774'},{l:'Заказчик',v:'Купец К. Матвеев'},{l:'Стиль',v:'Елизаветинское барокко'},{l:'Особенность',v:'Крупнейший барочный храм'}], quote:{t:'Купец строил церковь, чтобы помнили его имя, но Богу и городу оставалась красота.',a:'— Из путеводителя по Замоскворечью'}, hotspots:[{x:'50%',y:'15%',l:'Купол'},{x:'20%',y:'45%',l:'Колокольня'},{x:'70%',y:'55%',l:'Портал'}], bld:'church' },
+  { id:4, title:'Улица Пятницкая', subtitle:'Главная торговая улица', tag:'street', tagLabel:'Улица', walk:'3 мин пешком', desc:'Главная торговая артерия Замоскворечья. Здесь стояли лавки суконщиков, бакалейщиков, ювелиров.', year:'XVII–XIX вв.', eras:['XVII в. — первые лавки','XIX в. — расцвет','1930-е — советский период'], story:['Пятницкая — торговая ось Замоскворечья с XVII века. Ряды суконщиков, торговцев колониальными товарами и ювелиров.\n\nНазвана в честь церкви Параскевы Пятницы — покровительницы купцов.','В XIX веке — «купеческий модерн»: особняки с торговыми рядами внизу.','Советская власть национализировала лавки в 1918 году.'], facts:[{l:'Происхождение',v:'Церковь Параскевы Пятницы'},{l:'Торговля',v:'Сукно, бакалея, ювелирка'},{l:'Длина',v:'ок. 1,5 км'},{l:'Застройка',v:'XVIII–XIX вв.'}], quote:{t:'Пятницкая — вся торговая Москва в миниатюре: крик, торг, запах кофе и кожи.',a:'— В. Гиляровский'}, hotspots:[{x:'40%',y:'50%',l:'Торговые ряды'},{x:'70%',y:'35%',l:'Купеческий дом'}], bld:'street' },
+  { id:5, title:'Церковь Воскресения в Кадашах', subtitle:'2-й Кадашёвский пер., 7', tag:'church', tagLabel:'Храм', walk:'8 мин пешком', desc:'Шедевр московского барокко XVII века, воздвигнутый на деньги кадашёвских ткачей. Колокольня — лучший образец нарышкинского стиля.', year:'1687–1695', eras:['1687–1695 — строительство','XVIII в. — колокольня','Реставрация 2000-х'], story:['Кадаши — слобода казённых ткачей. Разбогатев, они построили в 1687–1695 годах великолепный «нарышкинский» храм.\n\nКолокольня (1695) — редчайший пример башни «восьмерик на восьмерике».','В XVIII веке купцы расширили и украсили храм.','Образцовая реставрация 2000-х. Сейчас принимает прихожан и туристов.'], facts:[{l:'Год постройки',v:'1687–1695'},{l:'Заказчики',v:'Кадашёвские ткачи'},{l:'Стиль',v:'Нарышкинское барокко'},{l:'Известность',v:'Колокольня — шедевр XVII в.'}], quote:{t:'Мы ткём полотно для государя, но храм ткём для Бога — и вложим лучшие нити.',a:'— Приписывается кадашёвским мастерам'}, hotspots:[{x:'25%',y:'10%',l:'Верхний ярус'},{x:'55%',y:'30%',l:'Кокошники'},{x:'70%',y:'60%',l:'Декор'}], bld:'church2' },
+  { id:6, title:'Церковь Иоанна Воина на Якиманке', subtitle:'ул. Б. Якиманка, 46', tag:'church', tagLabel:'Храм', walk:'12 мин пешком', desc:'Петровский барочный храм по личному указу Петра I. Переходная эпоха от московского узорочья к западному барокко.', year:'1713–1717', eras:['1713–1717 — строительство','XVIII в. — меценаты','Наши дни'], story:['Храм построен по личному указу Петра I — редкий случай. Переходная архитектура: кокошники уступают петровскому барокко.\n\nЗамоскворецкие купцы украшали интерьеры итальянскими мастерами.','Иконостас — синтез православной традиции и западного декора.','Не закрывался в советское время. Сохранил иконостасы XVIII–XIX вв.'], facts:[{l:'Годы постройки',v:'1713–1717'},{l:'Инициатор',v:'Пётр I'},{l:'Стиль',v:'Петровское барокко'},{l:'Уникальность',v:'Не закрывался в XX в.'}], quote:{t:'Пётр строил флот и армию, но эта церковь — его дар купеческой Москве.',a:'— Из лекций по архитектуре'}, hotspots:[{x:'50%',y:'12%',l:'Купол'},{x:'22%',y:'42%',l:'Кокошники'},{x:'72%',y:'55%',l:'Западный портал'}], bld:'church' },
+  { id:7, title:'Дом купца на Ордынке', subtitle:'ул. Б. Ордынка — финал', tag:'manor', tagLabel:'Финал', walk:'10 мин пешком', desc:'Большая Ордынка — древнейший торговый путь к Золотой Орде. Финал путешествия сквозь купеческую Москву.', year:'XIV–XIX вв.', eras:['XIV–XVI вв. — Ордынская дорога','XVII–XVIII вв. — слободы','XIX в. — расцвет'], story:['Большая Ордынка — дорога в Золотую Орду с XIV века. Позднее — главная торговая трасса на юг.\n\nК XIX веку застроилась купеческими особняками — строгими снаружи, роскошными внутри.','Морозовы, Бахрушины — их имена стоят за больницами, театрами, музеями Москвы.','Сегодня улица сохранила историческую застройку. Летопись купеческой Москвы по фасадам.'], facts:[{l:'Происхождение',v:'Дорога в Орду, XIV в.'},{l:'Купцы',v:'Морозовы, Бахрушины'},{l:'Литература',v:'А.Н. Островский'},{l:'Сохранность',v:'Застройка XIX в.'}], quote:{t:'За Москвой-рекой — особый мир: тихий, степенный, с образами в каждом углу.',a:'— А.Н. Островский'}, hotspots:[{x:'35%',y:'45%',l:'Особняк'},{x:'65%',y:'30%',l:'Торговые ворота'}], bld:'manor' }
+];
+
+const TIMELINE_ITEMS = [
+  { year:'XIV в.', name:'Ордынская дорога', desc:'Купцы несут дань в Золотую Орду — так рождается торговый путь, давший имя Ордынке.', stopId:7 },
+  { year:'1552', name:'Слободы ремесленников', desc:'После взятия Казани здесь селятся слободы казённых мастеров: ткачи, кожевники, кузнецы.', stopId:null },
+  { year:'1687', name:'Церковь в Кадашах', desc:'Ткачи-кадашёвцы возводят шедевр нарышкинского барокко — символ купеческого благочестия.', stopId:5 },
+  { year:'1762', name:'Храм Климента', desc:'Купец Козьма Матвеев финансирует строительство грандиозного барочного собора на Пятницкой.', stopId:3 },
+  { year:'1772', name:'Усадьба Демидовых', desc:'Горнопромышленники Демидовы строят классицистический особняк с демидовской кованой оградой.', stopId:2 },
+  { year:'1856', name:'Третьяков начинает', desc:'28-летний купец покупает первые две картины — так рождается будущая национальная галерея.', stopId:1 },
+  { year:'1892', name:'Дар городу', desc:'Третьяков передаёт всю коллекцию и здание Москве. Беспрецедентный жест в истории России.', stopId:1 },
+  { year:'XIX в.', name:'Расцвет купечества', desc:'Морозовы, Бахрушины, Рябушинские — купеческие капиталы превращаются в театры, больницы, музеи.', stopId:null },
+];
+
+const QUIZ = [
+  { q:'Сколько лет Павел Третьяков собирал свою коллекцию перед тем, как подарить её городу?', opts:['15 лет','36 лет','50 лет','28 лет'], correct:1, feedback:'Верно! Третьяков начал в 1856 году, а подарил коллекцию в 1892-м — ровно 36 лет собирательства.' },
+  { q:'Как называется архитектурный стиль церкви Воскресения в Кадашах?', opts:['Петровское барокко','Ампир','Нарышкинское барокко','Классицизм'], correct:2, feedback:'Правильно! Нарышкинское барокко — русский вариант барокко конца XVII века с белокаменным кружевным декором на красном фоне.' },
+  { q:'Кто из русских монархов лично повелел построить церковь Иоанна Воина на Якиманке?', opts:['Екатерина II','Иван Грозный','Пётр I','Елизавета Петровна'], correct:2, feedback:'Верно! Пётр I лично издал указ о строительстве — редчайший случай прямого участия царя в возведении приходской церкви.' },
+  { q:'Чем исторически занимались жители слободы Кадаши, построившие один из лучших храмов Замоскворечья?', opts:['Торговали пряностями','Ткали полотно для царского двора','Ковали оружие','Строили корабли'], correct:1, feedback:'Именно так! Кадашёвцы — казённые ткачи, производившие льняное полотно для нужд царского двора. Разбогатев, они построили шедевр барокко.' },
+];
+
+const BUILDINGS = {
+  tretyakov:`<svg width="240" height="150" viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="65" width="220" height="80" rx="2" fill="#8B3A2A" opacity="0.9"/><rect x="20" y="47" width="200" height="22" rx="1" fill="#7A2A1A" opacity="0.9"/><rect x="55" y="28" width="130" height="22" rx="2" fill="#8B3A2A" opacity="0.85"/><ellipse cx="68" cy="28" rx="16" ry="10" fill="#C8963E" opacity="0.9"/><ellipse cx="93" cy="22" rx="15" ry="12" fill="#C8963E" opacity="0.9"/><ellipse cx="120" cy="17" rx="18" ry="14" fill="#C8963E" opacity="0.9"/><ellipse cx="147" cy="22" rx="15" ry="12" fill="#C8963E" opacity="0.9"/><ellipse cx="172" cy="28" rx="16" ry="10" fill="#C8963E" opacity="0.9"/><rect x="24" y="75" width="20" height="28" rx="10" fill="#B8D4E8" opacity="0.7"/><rect x="56" y="75" width="20" height="28" rx="10" fill="#B8D4E8" opacity="0.7"/><rect x="90" y="75" width="20" height="28" rx="10" fill="#B8D4E8" opacity="0.7"/><rect x="124" y="75" width="20" height="28" rx="10" fill="#B8D4E8" opacity="0.7"/><rect x="158" y="75" width="20" height="28" rx="10" fill="#B8D4E8" opacity="0.7"/><rect x="192" y="75" width="20" height="28" rx="10" fill="#B8D4E8" opacity="0.7"/><rect x="100" y="102" width="40" height="40" rx="20" fill="#5A2A10" opacity="0.9"/><text x="120" y="62" text-anchor="middle" font-family="serif" font-size="7" fill="#E8B86D" opacity="0.8">ТРЕТЬЯКОВСКАЯ ГАЛЕРЕЯ</text></svg>`,
+  manor:`<svg width="240" height="148" viewBox="0 0 240 148" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="50" width="212" height="92" rx="2" fill="#C4B48A" opacity="0.9"/><rect x="44" y="27" width="152" height="27" rx="1" fill="#B4A47A" opacity="0.9"/><rect x="60" y="27" width="9" height="48" rx="2" fill="#D4C49A" opacity="0.9"/><rect x="82" y="27" width="9" height="48" rx="2" fill="#D4C49A" opacity="0.9"/><rect x="104" y="27" width="9" height="48" rx="2" fill="#D4C49A" opacity="0.9"/><rect x="126" y="27" width="9" height="48" rx="2" fill="#D4C49A" opacity="0.9"/><rect x="148" y="27" width="9" height="48" rx="2" fill="#D4C49A" opacity="0.9"/><rect x="170" y="27" width="9" height="48" rx="2" fill="#D4C49A" opacity="0.9"/><rect x="20" y="60" width="26" height="34" rx="13" fill="#B8D4E8" opacity="0.7"/><rect x="192" y="60" width="26" height="34" rx="13" fill="#B8D4E8" opacity="0.7"/><rect x="20" y="100" width="26" height="34" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="60" y="100" width="26" height="34" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="148" y="100" width="26" height="34" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="192" y="100" width="26" height="34" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="100" y="106" width="40" height="36" rx="4" fill="#8B6520" opacity="0.9"/><line x1="10" y1="140" x2="230" y2="140" stroke="#3C3020" stroke-width="2"/><line x1="18" y1="133" x2="18" y2="144" stroke="#3C3020" stroke-width="1.5"/><line x1="32" y1="131" x2="32" y2="144" stroke="#3C3020" stroke-width="1.5"/><line x1="46" y1="133" x2="46" y2="144" stroke="#3C3020" stroke-width="1.5"/></svg>`,
+  church:`<svg width="240" height="165" viewBox="0 0 240 165" xmlns="http://www.w3.org/2000/svg"><rect x="18" y="38" width="38" height="112" rx="3" fill="#8B3A2A" opacity="0.9"/><rect x="22" y="16" width="30" height="26" rx="3" fill="#8B3A2A" opacity="0.9"/><line x1="37" y1="0" x2="37" y2="8" stroke="#C8963E" stroke-width="2"/><polygon points="37,0 33,8 41,8" fill="#C8963E"/><rect x="66" y="55" width="160" height="100" rx="3" fill="#8B3A2A" opacity="0.9"/><rect x="76" y="32" width="140" height="28" rx="2" fill="#7A2A1A" opacity="0.9"/><ellipse cx="146" cy="29" rx="27" ry="8" fill="#8B3A2A" opacity="0.9"/><rect x="133" y="12" width="27" height="21" rx="2" fill="#9B4A3A" opacity="0.9"/><ellipse cx="146" cy="12" rx="15" ry="10" fill="#A84A3A" opacity="0.9"/><line x1="146" y1="0" x2="146" y2="5" stroke="#C8963E" stroke-width="2.5"/><polygon points="146,0 142,5 150,5" fill="#C8963E"/><ellipse cx="88" cy="50" rx="13" ry="7" fill="#A84A3A" opacity="0.85"/><line x1="88" y1="40" x2="88" y2="44" stroke="#C8963E" stroke-width="1.5"/><polygon points="88,38 85,44 91,44" fill="#C8963E"/><ellipse cx="202" cy="50" rx="13" ry="7" fill="#A84A3A" opacity="0.85"/><line x1="202" y1="40" x2="202" y2="44" stroke="#C8963E" stroke-width="1.5"/><polygon points="202,38 199,44 205,44" fill="#C8963E"/><rect x="80" y="68" width="17" height="27" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="108" y="68" width="17" height="27" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="138" y="68" width="17" height="27" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="168" y="68" width="17" height="27" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="72" y="55" width="132" height="5" rx="2" fill="#C8963E" opacity="0.4"/><rect x="120" y="114" width="38" height="36" rx="19" fill="#5A2A10" opacity="0.9"/></svg>`,
+  church2:`<svg width="240" height="170" viewBox="0 0 240 170" xmlns="http://www.w3.org/2000/svg"><rect x="13" y="18" width="36" height="138" rx="3" fill="#8B3A2A" opacity="0.9"/><rect x="9" y="36" width="42" height="7" rx="1" fill="#FAF6EC" opacity="0.7"/><rect x="9" y="78" width="42" height="7" rx="1" fill="#FAF6EC" opacity="0.7"/><rect x="9" y="116" width="42" height="7" rx="1" fill="#FAF6EC" opacity="0.7"/><line x1="31" y1="0" x2="31" y2="10" stroke="#C8963E" stroke-width="2"/><polygon points="31,0 27,8 35,8" fill="#C8963E"/><rect x="59" y="52" width="172" height="106" rx="3" fill="#8B3A2A" opacity="0.9"/><ellipse cx="86" cy="50" rx="17" ry="11" fill="#9B4A3A" opacity="0.9"/><ellipse cx="113" cy="43" rx="19" ry="13" fill="#9B4A3A" opacity="0.9"/><ellipse cx="144" cy="40" rx="21" ry="14" fill="#9B4A3A" opacity="0.9"/><ellipse cx="175" cy="43" rx="19" ry="13" fill="#9B4A3A" opacity="0.9"/><ellipse cx="202" cy="50" rx="17" ry="11" fill="#9B4A3A" opacity="0.9"/><rect x="59" y="52" width="172" height="5" fill="#FAF6EC" opacity="0.5"/><rect x="126" y="14" width="27" height="29" rx="2" fill="#7A2A1A" opacity="0.9"/><ellipse cx="140" cy="14" rx="17" ry="11" fill="#8B3A2A" opacity="0.9"/><line x1="140" y1="1" x2="140" y2="6" stroke="#C8963E" stroke-width="2.5"/><polygon points="140,0 136,6 144,6" fill="#C8963E"/><rect x="68" y="65" width="17" height="29" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="99" y="65" width="17" height="29" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="132" y="65" width="17" height="29" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="165" y="65" width="17" height="29" rx="8" fill="#B8D4E8" opacity="0.7"/><rect x="197" y="65" width="17" height="29" rx="8" fill="#B8D4E8" opacity="0.7"/></svg>`,
+  street:`<svg width="255" height="148" viewBox="0 0 255 148" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="38" width="84" height="104" rx="2" fill="#C4B48A" opacity="0.9"/><rect x="5" y="22" width="74" height="18" rx="1" fill="#B4A47A" opacity="0.9"/><rect x="10" y="52" width="22" height="30" rx="11" fill="#B8D4E8" opacity="0.7"/><rect x="48" y="52" width="22" height="30" rx="11" fill="#B8D4E8" opacity="0.7"/><rect x="10" y="94" width="22" height="34" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="48" y="94" width="22" height="34" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="88" y="18" width="88" height="124" rx="2" fill="#8B3A2A" opacity="0.9"/><rect x="93" y="4" width="78" height="18" rx="1" fill="#7A2A1A" opacity="0.9"/><rect x="96" y="33" width="19" height="28" rx="9" fill="#B8D4E8" opacity="0.7"/><rect x="124" y="33" width="19" height="28" rx="9" fill="#B8D4E8" opacity="0.7"/><rect x="152" y="33" width="19" height="28" rx="9" fill="#B8D4E8" opacity="0.7"/><rect x="103" y="74" width="60" height="24" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="93" y="13" width="78" height="11" rx="2" fill="#C8963E" opacity="0.8"/><text x="132" y="22" text-anchor="middle" font-family="serif" font-size="7" fill="#1C1410">ПЯТНИЦКАЯ</text><rect x="180" y="30" width="75" height="106" rx="2" fill="#B8A888" opacity="0.9"/><rect x="184" y="17" width="67" height="16" rx="1" fill="#A8987A" opacity="0.9"/><rect x="188" y="46" width="19" height="26" rx="9" fill="#B8D4E8" opacity="0.7"/><rect x="218" y="46" width="19" height="26" rx="9" fill="#B8D4E8" opacity="0.7"/><rect x="188" y="84" width="19" height="26" rx="4" fill="#B8D4E8" opacity="0.7"/><rect x="218" y="84" width="19" height="26" rx="4" fill="#B8D4E8" opacity="0.7"/></svg>`
+};
+
+let currentStop = 1, visitedStops = new Set([1]), currentAR = null;
+let quizIdx = 0, quizScore = 0, quizAnswered = false;
+
+/* ── TABS ── */
+function switchTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'quiz') initQuiz();
+}
+
+/* ── ROUTE ── */
+function buildStops() {
+  const list = document.getElementById('stops-list');
+  list.innerHTML = '';
+  STOPS.forEach((stop, i) => {
+    const isLast = i === STOPS.length - 1;
+    const status = visitedStops.has(stop.id) ? (stop.id === currentStop ? 'active' : 'done') : 'pending';
+    const div = document.createElement('div');
+    div.className = 'stop-item';
+    div.innerHTML = `
+      <div class="stop-timeline">
+        <div class="stop-num ${status}">${stop.id}</div>
+        ${!isLast ? '<div class="stop-line"></div>' : ''}
+      </div>
+      <div class="stop-card">
+        <div class="stop-title">${stop.title}</div>
+        <div class="stop-meta">
+          <span class="stop-tag tag-${stop.tag}">${stop.tagLabel}</span>
+          <span class="stop-walk">${stop.walk} · ${stop.year}</span>
+        </div>
+        <div class="stop-desc">${stop.desc}</div>
+        <button class="ar-btn" onclick="event.stopPropagation();openAR(${stop.id})">
+          <div class="ar-icon"></div>Открыть AR
+        </button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+function updateProgress() {
+  const v = visitedStops.size, t = STOPS.length;
+  document.getElementById('progress-fill').style.width = Math.round(v / t * 100) + '%';
+  document.getElementById('progress-text').textContent = `${v} из ${t}`;
+}
+
+/* ── TIMELINE ── */
+function buildTimeline() {
+  const wrap = document.getElementById('timeline-items');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  TIMELINE_ITEMS.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'tl-item';
+    const card = `<div class="tl-card">
+      <div class="tl-year">${item.year}</div>
+      <div class="tl-name">${item.name}</div>
+      <div class="tl-desc">${item.desc}</div>
+      ${item.stopId ? `<button class="tl-btn" onclick="openAR(${item.stopId})">Открыть AR →</button>` : ''}
+    </div>`;
+    div.innerHTML = `${card}<div class="tl-dot"></div>${card}`;
+    const cards = div.querySelectorAll('.tl-card');
+    if (cards.length === 2) cards[1].style.display = 'none';
+    wrap.appendChild(div);
+  });
+}
+
+/* ── AR ── */
+function openAR(stopId) {
+  const stop = STOPS.find(s => s.id === stopId);
+  if (!stop) return;
+  currentAR = stop;
+  visitedStops.add(stopId); currentStop = stopId;
+  document.getElementById('ar-year-badge').textContent = stop.year;
+  document.getElementById('ar-building-render').innerHTML = BUILDINGS[stop.bld] || BUILDINGS.manor;
+  const vp = document.querySelector('.ar-viewport');
+  document.querySelectorAll('.ar-hotspot, .ar-label').forEach(el => el.remove());
+  stop.hotspots.forEach((hs, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'ar-hotspot';
+    dot.style.left = hs.x; dot.style.top = hs.y;
+    dot.style.animationDelay = (i * 0.4) + 's';
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('.ar-label').forEach(l => l.remove());
+      const lbl = document.createElement('div');
+      lbl.className = 'ar-label'; lbl.textContent = hs.l;
+      lbl.style.left = (parseFloat(hs.x) + 5) + '%';
+      lbl.style.top = (parseFloat(hs.y) - 10) + '%';
+      vp.appendChild(lbl);
+      setTimeout(() => lbl.parentNode && lbl.remove(), 2500);
+    });
+    vp.appendChild(dot);
+  });
+  renderARContent(stop, 0);
+  document.getElementById('ar-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  updateProgress(); buildStops();
+}
+
+function renderARContent(stop, eraIdx) {
+  document.getElementById('ar-year-badge').textContent = stop.eras[eraIdx].split('—')[0].trim();
+  const eraHtml = stop.eras.map((era, i) =>
+    `<div class="ar-era ${i === eraIdx ? 'active' : ''}" onclick="renderARContent(currentAR,${i})">${era}</div>`
+  ).join('');
+  const factsHtml = stop.facts.map(f =>
+    `<div class="ar-fact-card"><div class="ar-fact-label">${f.l}</div><div class="ar-fact-value">${f.v}</div></div>`
+  ).join('');
+  const isLast = stop.id === STOPS.length;
+  document.getElementById('ar-content').innerHTML = `
+    <div class="ar-title">${stop.title}</div>
+    <div class="ar-subtitle">${stop.subtitle} · ${stop.year}</div>
+    <div class="ar-timeline">${eraHtml}</div>
+    <div class="ar-story">${stop.story[eraIdx]}</div>
+    <div class="ar-fact-cards">${factsHtml}</div>
+    <div class="ar-quote"><p>${stop.quote.t}</p><span>${stop.quote.a}</span></div>
+    <div class="ar-nav-btns">
+      <button class="ar-nav-btn" onclick="closeARBtn()">✕ Закрыть</button>
+      ${isLast
+        ? `<button class="ar-nav-btn done-btn" onclick="closeARBtn()">Маршрут завершён!</button>`
+        : `<button class="ar-nav-btn primary" onclick="goNext()">Следующая →</button>`}
+    </div>`;
+}
+
+function goNext() {
+  if (!currentAR) return;
+  const nextId = currentAR.id + 1;
+  closeARBtn();
+  setTimeout(() => openAR(nextId), 250);
+}
+
+function closeARBtn() {
+  document.getElementById('ar-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  document.querySelectorAll('.ar-hotspot, .ar-label').forEach(el => el.remove());
+}
+
+document.getElementById('ar-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeARBtn();
+});
+
+/* ── QUIZ ── */
+function initQuiz() {
+  quizIdx = 0; quizScore = 0; quizAnswered = false;
+  document.getElementById('quiz-result').classList.remove('show');
+  renderQuizPips();
+  renderQuestion();
+}
+
+function renderQuizPips() {
+  const wrap = document.getElementById('quiz-progress');
+  wrap.innerHTML = '';
+  QUIZ.forEach((_, i) => {
+    const pip = document.createElement('div');
+    pip.className = 'quiz-pip' + (i < quizIdx ? ' done' : i === quizIdx ? ' current' : '');
+    wrap.appendChild(pip);
+  });
+}
+
+function renderQuestion() {
+  if (quizIdx >= QUIZ.length) { showResult(); return; }
+  const q = QUIZ[quizIdx];
+  const wrap = document.getElementById('quiz-card-wrap');
+  wrap.innerHTML = `
+    <div class="quiz-card">
+      <div class="quiz-q-num">Вопрос ${quizIdx + 1} из ${QUIZ.length}</div>
+      <div class="quiz-q-text">${q.q}</div>
+      <div class="quiz-options">
+        ${q.opts.map((opt, i) => `<button class="quiz-opt" onclick="answerQuiz(${i})">${opt}</button>`).join('')}
+      </div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+    </div>
+    <button class="quiz-next-btn" id="quiz-next" onclick="nextQuestion()">
+      ${quizIdx < QUIZ.length - 1 ? 'Следующий вопрос →' : 'Посмотреть результат →'}
+    </button>`;
+}
+
+function answerQuiz(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = QUIZ[quizIdx];
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach((btn, i) => {
+    btn.classList.add('disabled');
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === idx && idx !== q.correct) btn.classList.add('wrong');
+  });
+  const fb = document.getElementById('quiz-feedback');
+  fb.className = 'quiz-feedback show ' + (idx === q.correct ? 'correct' : 'wrong');
+  fb.textContent = idx === q.correct ? '✓ ' + q.feedback : '✗ ' + q.feedback;
+  if (idx === q.correct) quizScore++;
+  document.getElementById('quiz-next').classList.add('show');
+}
+
+function nextQuestion() {
+  quizIdx++; quizAnswered = false;
+  renderQuizPips();
+  renderQuestion();
+}
+
+function showResult() {
+  document.getElementById('quiz-card-wrap').innerHTML = '';
+  document.getElementById('quiz-progress').innerHTML = '';
+  const pct = Math.round(quizScore / QUIZ.length * 100);
+  const msgs = [
+    'Замоскворечье ждёт вашего первого визита — там есть что открыть!',
+    'Неплохое начало! Пройдите маршрут — и пробелы заполнятся сами.',
+    'Хорошо! Купеческая Москва явно вас интересует. Продолжайте!',
+    'Отлично! Вы знаете историю Замоскворечья не хуже местного краеведа.'
+  ];
+  const msgIdx = quizScore === 0 ? 0 : quizScore === 1 ? 1 : quizScore === 2 || quizScore === 3 ? 2 : 3;
+  document.getElementById('quiz-score').textContent = `${quizScore}/${QUIZ.length}`;
+  document.getElementById('quiz-msg').textContent = msgs[msgIdx];
+  document.getElementById('quiz-result').classList.add('show');
+}
+
+function restartQuiz() { initQuiz(); }
+
+/* ── INIT ── */
+buildStops();
+buildTimeline();
+</script>
+</body>
+</html>
